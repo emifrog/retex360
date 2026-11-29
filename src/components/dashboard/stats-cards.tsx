@@ -38,10 +38,16 @@ const statsConfig = [
 ];
 
 export function StatsCards() {
-  const { stats, isLoading } = useDashboardStats();
+  const { stats, isLoading, failed } = useDashboardStats();
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Un échec affichait quatre zéros : « 0 REX » se lit comme un chiffre. */}
+      {failed && (
+        <p role="alert" className="text-sm text-foreground md:col-span-2 lg:col-span-4">
+          Les chiffres du tableau de bord n&apos;ont pas pu être chargés.
+        </p>
+      )}
       {statsConfig.map((stat) => (
         <div
           key={stat.key}
@@ -63,8 +69,10 @@ export function StatsCards() {
               <p className="text-3xl font-bold text-foreground">
                 {isLoading ? (
                   <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                ) : stats ? (
+                  stats[stat.key].toLocaleString('fr-FR')
                 ) : (
-                  (stats?.[stat.key] ?? 0).toLocaleString('fr-FR')
+                  <span aria-label="indisponible">—</span>
                 )}
               </p>
             </div>

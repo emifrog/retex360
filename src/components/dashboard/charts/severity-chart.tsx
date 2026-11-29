@@ -13,16 +13,11 @@ interface SeverityData {
 }
 
 interface SeverityChartProps {
-  data?: SeverityData[];
+  /** Données réelles. Ce composant n'en invente pas : sans elles, il n'est pas monté. */
+  data: SeverityData[];
 }
 
-const DEFAULT_DATA: SeverityData[] = [
-  { name: 'Critique', value: 156, color: '#ef4444' },
-  { name: 'Majeur', value: 423, color: '#f97316' },
-  { name: 'Significatif', value: 668, color: '#eab308' },
-];
-
-export function SeverityChart({ data = DEFAULT_DATA }: SeverityChartProps) {
+export function SeverityChart({ data }: SeverityChartProps) {
   const total = useMemo(() => data.reduce((sum, item) => sum + item.value, 0), [data]);
 
   return (

@@ -20,25 +20,11 @@ interface TimelineData {
 }
 
 interface RexTimelineChartProps {
-  data?: TimelineData[];
+  /** Données réelles. Ce composant n'en invente pas : sans elles, il n'est pas monté. */
+  data: TimelineData[];
 }
 
-const DEFAULT_DATA: TimelineData[] = [
-  { month: 'Jan', rex: 45, validated: 38 },
-  { month: 'Fév', rex: 52, validated: 45 },
-  { month: 'Mar', rex: 61, validated: 55 },
-  { month: 'Avr', rex: 48, validated: 42 },
-  { month: 'Mai', rex: 73, validated: 65 },
-  { month: 'Juin', rex: 89, validated: 78 },
-  { month: 'Juil', rex: 112, validated: 95 },
-  { month: 'Août', rex: 98, validated: 88 },
-  { month: 'Sep', rex: 76, validated: 68 },
-  { month: 'Oct', rex: 84, validated: 75 },
-  { month: 'Nov', rex: 91, validated: 82 },
-  { month: 'Déc', rex: 67, validated: 58 },
-];
-
-export function RexTimelineChart({ data = DEFAULT_DATA }: RexTimelineChartProps) {
+export function RexTimelineChart({ data }: RexTimelineChartProps) {
   return (
     <Card className="border-border/50 bg-card/80">
       <CardHeader className="pb-2">

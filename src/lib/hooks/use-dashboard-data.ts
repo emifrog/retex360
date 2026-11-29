@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { logger } from '@/lib/logger';
+import type { DashboardStats, ChartsData } from '@/lib/dashboard';
 
 // In-memory cache shared across components within the same page render
 const cache = new Map<string, { data: unknown; timestamp: number }>();
@@ -41,18 +42,7 @@ async function fetchWithCache<T>(url: string): Promise<T | null> {
 
 // ---- Stats hook (StatsCards, widget latéral) ----
 
-export interface DashboardStats {
-  totalRex: number;
-  sdisCount: number;
-  /** SDIS ayant au moins un REX visible — le vrai « participants ». */
-  activeSdis: number;
-  pendingValidation: number;
-  validatedThisMonth: number;
-  validatedLastYear: number;
-  activeContributors: number;
-  commentsThisWeek: number;
-  favoritesThisWeek: number;
-}
+export type { DashboardStats, ChartsData } from '@/lib/dashboard';
 
 export function useDashboardStats() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -64,16 +54,12 @@ export function useDashboardStats() {
       .finally(() => setIsLoading(false));
   }, []);
 
-  return { stats, isLoading };
+  // `failed` : la requête est revenue sans données. À distinguer de « zéro » —
+  // l'écran affichait alors des zéros, qui se lisaient comme des chiffres.
+  return { stats, isLoading, failed: !isLoading && stats === null };
 }
 
 // ---- Charts hook (shared between ChartsContainer and RexByTypeChartContainer) ----
-
-export interface ChartsData {
-  timeline: { month: string; rex: number; validated: number }[];
-  byType: { name: string; value: number; color: string }[];
-  bySeverity: { name: string; value: number; color: string }[];
-}
 
 export function useDashboardCharts() {
   const [data, setData] = useState<ChartsData | null>(null);
@@ -85,5 +71,5 @@ export function useDashboardCharts() {
       .finally(() => setIsLoading(false));
   }, []);
 
-  return { data, isLoading };
+  return { data, isLoading, failed: !isLoading && data === null };
 }

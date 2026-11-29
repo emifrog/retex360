@@ -1,5 +1,4 @@
 import { createClient } from '@/lib/supabase/server';
-import { orIlike } from '@/lib/supabase/filters';
 import { NextRequest, NextResponse } from 'next/server';
 import { rateLimiters, limitByUser } from '@/lib/rate-limit';
 import { searchSchema } from '@/lib/validators/api';
@@ -23,13 +22,14 @@ const REX_SELECT = '*, author:profiles!author_id(full_name, avatar_url), sdis:sd
  * présent et interrogeable en plein texte.
  */
 async function textSearch(supabase: SupabaseClient, query: string, limit: number) {
+  // `search_rex` (migration 028) : plein texte indexé, sans accents, derrière
+  // les droits de lecture de l'appelant.
   const { data } = await supabase
-    .from('rex')
+    .rpc('search_rex', { q: query })
     .select(REX_SELECT)
-    .or(orIlike(['title', 'description', 'lessons_learned'], query))
     .eq('status', 'validated')
     .limit(limit);
-  return data ?? [];
+  return (data as unknown[] | null) ?? [];
 }
 
 export async function POST(request: NextRequest) {

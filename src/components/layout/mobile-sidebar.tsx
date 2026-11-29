@@ -23,6 +23,7 @@ import { SidebarAiInsight } from './sidebar-ai-insight';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/sheet';
 import { LEGAL_LINKS } from '@/lib/legal';
+import { ACCESSIBILITY_STATEMENT, conformityLabel } from '@/lib/accessibility-statement';
 
 const navigation = [
   { name: 'Tableau de bord', href: '/', icon: LayoutDashboard },
@@ -46,7 +47,8 @@ const superAdminNavigation = [
 
 const bottomNavigation = [
   { name: 'À propos', href: '/about', icon: Info },
-  { name: 'Accessibilité', href: '/accessibilite', icon: Info },
+  // La mention d'état que le RGAA demande d'afficher, tirée de la déclaration.
+  { name: conformityLabel(ACCESSIBILITY_STATEMENT.status), href: '/accessibilite', icon: Info },
 ];
 
 interface MobileSidebarProps {

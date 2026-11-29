@@ -224,18 +224,19 @@ export async function GET(request: Request) {
     const typeProduction = searchParams.get('type_production');
     const search = searchParams.get('search');
 
-    let query = supabase
-      .from('rex')
-      .select('*, author:profiles!author_id(full_name, avatar_url), sdis:sdis_id(code, name)', {
-        count: 'exact',
-      });
+    // Avec un terme, la liste part de `search_rex` (migration 028) : plein
+    // texte indexé, sans accents, sur le titre comme sur le contenu. Elle ne
+    // cherchait que dans le titre, en `ilike '%…%'`.
+    const columns = '*, author:profiles!author_id(full_name, avatar_url), sdis:sdis_id(code, name)';
+    let query = search?.trim()
+      ? supabase.rpc('search_rex', { q: search }, { count: 'exact' }).select(columns)
+      : supabase.from('rex').select(columns, { count: 'exact' });
 
     // Filters
     if (status) query = query.eq('status', status);
     if (type) query = query.eq('type', type);
     if (severity) query = query.eq('severity', severity);
     if (typeProduction) query = query.eq('type_production', typeProduction);
-    if (search) query = query.ilike('title', `%${search}%`);
 
     // Pagination
     const from = (page - 1) * limit;
