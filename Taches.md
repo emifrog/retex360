@@ -1,19 +1,57 @@
 # Liste des taches — Enrichissement RETEX360
 
+> **Mise à jour du 29 novembre 2026.** Ce fichier est un historique. Plusieurs
+> cases cochées ci-dessous ne correspondaient pas à l'état du code ; elles sont
+> corrigées et annotées. L'état courant est résumé dans la section qui suit.
+
+## 🧭 État au 29 novembre 2026
+
+Un audit complet a été mené le 13 novembre 2026 ; son plan d'action compte
+dix-neuf points.
+
+### Fait et vérifié en production
+- [x] Mise à jour des dépendances vulnérables ; limiteur de débit borné, journalisé, un compteur par limiteur
+- [x] Rejet d'un REX, modification sans perte de rubriques, pages Paramètres et Utilisateurs
+- [x] Garde-fous en base : profils, chemins des pièces jointes, suppression d'un REX validé, numérotation
+- [x] Fiche complète (quatorze rubriques de texte, focus thématiques, lieu, heure) et visibilité affichée
+- [x] Validateurs notifiés à la soumission ; compteurs de vues et de favoris exacts
+- [x] Commentaires : texte conservé, réponses à une réponse, mentions accentuées, modération
+- [x] Pièces jointes multiples ; photos dans le PDF
+- [x] Formulaire : erreurs sous les champs, saisie conservée dans le navigateur, alerte de sortie, mise en forme du texte riche
+- [x] Accessibilité : boutons nommés, libellés reliés, contrastes des badges, focus visible, gravité en texte
+- [x] Journaux `info` et `warn` écrits en production
+- [x] Compilation sans cache disque, feuille de styles contrôlée après chaque compilation
+
+### Fait, à vérifier en production après déploiement
+- [x] Agrégats du tableau de bord calculés en base ; recherche plein texte indexée, sans accents (migration 028)
+- [x] Déclaration d'accessibilité publique, état « non conforme », défauts connus, contact configurable
+- [x] README et présent fichier remis en accord avec le code
+
+### Reste à faire
+- [ ] Tests de bout en bout dans un navigateur : invitation et inscription, brouillon repris, soumission, validation et rejet, mot de passe oublié
+- [ ] Déploiement conditionné à une CI verte ; sonde de disponibilité externe
+- [ ] Audit de conformité RGAA par un tiers ; contrastes hors badges en thème clair
+- [ ] Retirer une pièce jointe d'un REX déjà enregistré
+- [ ] Ancien avatar supprimé du stockage au remplacement (B11 ci-dessous)
+- [ ] Recherche plein texte : contenu des focus thématiques, prescriptions et témoignages non indexé
+- [ ] Listes de colonnes explicites à la place de `select('*')` sur la liste et la fiche
+
+---
+
 ## ✅ Corrections effectuees (Phase qualite)
 
 ### Bugs critiques (B1–B12) : ✅ TERMINE
 - [x] B1 : pendingCount code en dur → requete Supabase reelle
 - [x] B2 : rejection_reason manquant → migration 007 + types
 - [x] B3 : conflit colonnes notifications (message vs content) → migration 003 corrigee
-- [x] B4 : champs DGSCGC absents du formulaire d'edition → 10 champs ajoutes
+- [x] B4 : champs DGSCGC absents du formulaire d'edition → corrige pour de bon en novembre 2026. La case etait cochee alors que neuf rubriques manquaient encore a la reprise d'un REX : l'enregistrer les effacait. La reprise derive desormais de la liste des champs du formulaire (`rex-form-data.ts`)
 - [x] B5 : pas de validation Zod sur POST /api/rex → validateRexByType()
 - [x] B6 : stale closure dans deleteNotification → callback fonctionnel
 - [x] B7 : StatsCards codees en dur → composant client + API /api/dashboard/stats
 - [x] B8 : KpiCards fake setTimeout → donnees reelles via API
 - [x] B9 : 4 SDIS codes en dur → chargement dynamique depuis Supabase
 - [x] B10 : role validateur refuse → faux positif (code deja correct)
-- [x] B11 : ancien avatar non supprime → nettoyage storage avant upload
+- [ ] B11 : ancien avatar non supprime → **non corrige**, contrairement a ce qu'indiquait cette case : le chemin reconstruit avant suppression est errone, l'ancien fichier reste dans le stockage
 - [x] B12 : pieces jointes orphelines → nettoyage storage avant suppression REX
 
 ### Defauts de conception (D1–D7) : ✅ TERMINE
@@ -31,14 +69,14 @@
 - [x] Nettoyage console.log → logger centralise (+ correlation IDs + Sentry prod)
 - [x] Constantes centralisees (SEVERITY_CONFIG, STATUS_CONFIG, etc.)
 - [x] Optimisation performances (memo, lazy loading, Suspense, cache API)
-- [x] Accessibilite (aria-labels, roles ARIA, page declaration RGAA)
+- [x] Accessibilite (aria-labels, roles ARIA, page declaration RGAA) — la declaration est publique depuis novembre 2026 et se dit « non conforme » : aucun audit RGAA n'a ete mene
 
 ### Points pre-presentation (P2–P6)
 - [x] P2 : Seed des 97 SDIS → migration 008_all_sdis.sql (avec ON CONFLICT DO NOTHING)
 - [x] P3 : Export CSV des statistiques → API /api/dashboard/export + bouton (streaming par 500)
 - [x] P4 : Suppression ancien endpoint validate → validation-actions redirige vers /api/admin/rex/
 - [x] P5 : Insight IA sidebar dynamique → composant SidebarAiInsight connecte a /api/dashboard/stats
-- [ ] P6 : Inscription ouverte sans controle → **prevu Phase 7A du PlanAction** (whitelist domaines email, invitation tokenisee, mode inscription desactivee par SDIS)
+- [x] P6 : Inscription ouverte sans controle → inscription sur invitation uniquement, domaines email autorises par SDIS (migration 016)
 
 ---
 
@@ -72,7 +110,7 @@
 - [x] Chiffres cles en infographie
 - [x] Timeline chronologique coloree
 - [x] Prescriptions groupees par categorie
-- [x] Images/pieces jointes integrees (max 10, grille 2 colonnes)
+- [x] Images/pieces jointes integrees (max 10, grille 2 colonnes) — effectif depuis novembre 2026 seulement : stockees en WebP, que le moteur PDF refuse, les photos etaient ecartees sans message ; elles sont converties en JPEG a l'export
 - [x] Anonymisation cote serveur (email non fetche, full_name masque)
 - [x] Cache ETag + If-None-Match → 304 Not Modified
 - [x] Rate-limit dedie PDF (10/min)
@@ -98,15 +136,15 @@
 
 ### 6. Collaboration inter-SDIS ✅
 - [x] Champ sdis_impliques dans key_figures (selecteur existant dans KeyFiguresEditor)
-- [x] Badge "Inter-SDIS" sur les cards REX (rex-card.tsx) — detecte automatiquement via key_figures
-- [x] Badge "Inter-SDIS" dans les resultats de recherche (search-results.tsx)
+- [x] Badge sur les cards REX (rex-card.tsx) — detecte automatiquement via key_figures. Renomme « Plusieurs SDIS engages » en novembre 2026 : « Inter-SDIS » se confondait avec la visibilite de partage du meme nom
+- [x] Meme badge dans les resultats de recherche (search-results.tsx)
 - [x] Filtre "Inter-SDIS uniquement" dans la recherche avancee (search-filters.tsx) — checkbox + query JSONB
 - [ ] Statistiques : "REX impliquant plusieurs SDIS" (optionnel, dashboard futur)
 
 ### 7. Section "Description de l'ouvrage/site" ✅
 - [x] Migration 010 : champ description_site (TEXT)
 - [x] Editeur TiptapEditor integre dans rex-form.tsx (visible PEX + RETEX)
-- [x] Affichage dans rex-detail.tsx avec sanitizeHtml
+- [x] Affichage dans rex-detail.tsx (HTML assaini cote serveur, a la lecture)
 - [x] Export PDF (stripHtml)
 - [x] API POST/PUT /api/rex mises a jour
 

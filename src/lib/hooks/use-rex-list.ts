@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
+import { useDebounce } from '@/lib/hooks/use-debounce';
 import type { Rex, Sdis, Profile } from '@/types';
 import type { FilterState } from '@/components/rex/rex-filters';
 
@@ -22,6 +23,9 @@ const LIMIT = 12;
 
 export function useRexList() {
   const [searchQuery, setSearchQuery] = useState('');
+  // La liste se rechargeait à chaque frappe : dix lettres, dix requêtes. Elle
+  // attend maintenant une courte pause dans la saisie.
+  const debouncedSearch = useDebounce(searchQuery, 300);
   const [filters, setFilters] = useState<FilterState>({});
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [rexList, setRexList] = useState<RexWithRelations[]>([]);
@@ -49,7 +53,7 @@ export function useRexList() {
           limit: LIMIT.toString(),
         });
 
-        if (searchQuery) params.set('search', searchQuery);
+        if (debouncedSearch) params.set('search', debouncedSearch);
         if (filters.type) params.set('type', filters.type);
         if (filters.severity) params.set('severity', filters.severity);
         if (filters.status) params.set('status', filters.status);
@@ -73,12 +77,17 @@ export function useRexList() {
       } catch (error) {
         logger.error('Fetch error:', error);
         toast.error('Erreur lors du chargement des REX');
+        // Plus de page suivante à demander après un échec. Sans cela, la liste
+        // restée vide laissait le repère de défilement à l'écran : il relançait
+        // la requête, qui échouait de nouveau — plusieurs appels par seconde,
+        // et autant de messages d'erreur, tant que la panne durait.
+        setHasMore(false);
       } finally {
         setIsLoading(false);
         setIsLoadingMore(false);
       }
     },
-    [searchQuery, filters]
+    [debouncedSearch, filters]
   );
 
   // Fetch stats

@@ -1,5 +1,6 @@
 import { PGlite } from '@electric-sql/pglite';
 import { uuid_ossp } from '@electric-sql/pglite/contrib/uuid_ossp';
+import { unaccent } from '@electric-sql/pglite/contrib/unaccent';
 import { readFileSync, readdirSync } from 'fs';
 import path from 'path';
 
@@ -72,8 +73,9 @@ export function migrationFiles(): string[] {
 
 /** Crée une base neuve : bootstrap + migrations + grants + seed. */
 export async function createTestDb(): Promise<PGlite> {
-  // `uuid-ossp` est requis par la migration 001.
-  const db = new PGlite({ extensions: { uuid_ossp } });
+  // `uuid-ossp` est requis par la migration 001, `unaccent` par la 028
+  // (recherche plein texte insensible aux accents).
+  const db = new PGlite({ extensions: { uuid_ossp, unaccent } });
 
   await db.exec(readFileSync(path.join(TEST_DIR, 'bootstrap.sql'), 'utf8'));
 

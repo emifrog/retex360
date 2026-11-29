@@ -1,6 +1,8 @@
 import { ThemeToggle } from '@/components/theme-toggle';
 import { CheckCircle, Shield, Zap, Users } from 'lucide-react';
+import Link from 'next/link';
 import { LEGAL_LINKS } from '@/lib/legal';
+import { ACCESSIBILITY_STATEMENT, conformityLabel } from '@/lib/accessibility-statement';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -101,6 +103,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             >
               Confidentialité
             </a>
+            <span>·</span>
+            <Link href="/accessibilite" className="hover:text-white/60 transition-colors">
+              {conformityLabel(ACCESSIBILITY_STATEMENT.status)}
+            </Link>
           </div>
         </div>
       </div>
@@ -194,6 +200,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           >
             Confidentialité
           </a>
+          <span>·</span>
+          <Link href="/accessibilite" className="hover:text-muted-foreground transition-colors">
+            {conformityLabel(ACCESSIBILITY_STATEMENT.status)}
+          </Link>
         </div>
       </div>
     </div>

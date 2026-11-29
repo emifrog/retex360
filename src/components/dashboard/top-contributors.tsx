@@ -22,6 +22,8 @@ const rankColors: Record<number, string> = {
 export function TopContributors() {
   const [contributors, setContributors] = useState<Contributor[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // Un échec s'affichait comme « Aucun contributeur ».
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     async function fetchContributors() {
@@ -30,9 +32,12 @@ export function TopContributors() {
         if (res.ok) {
           const data = await res.json();
           setContributors(Array.isArray(data.contributors) ? data.contributors : []);
+        } else {
+          setFailed(true);
         }
       } catch (error) {
         logger.error('Contributors fetch error:', error);
+        setFailed(true);
       } finally {
         setIsLoading(false);
       }
@@ -53,6 +58,10 @@ export function TopContributors() {
         <div className="flex items-center justify-center py-8">
           <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
         </div>
+      ) : failed ? (
+        <p role="alert" className="text-sm text-foreground text-center py-4">
+          Le classement n&apos;a pas pu être chargé.
+        </p>
       ) : contributors.length === 0 ? (
         <p className="text-sm text-muted-foreground text-center py-4">
           Aucun contributeur pour le moment

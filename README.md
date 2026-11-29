@@ -46,12 +46,14 @@ RETEX360 est une application web moderne permettant aux pompiers de partager, co
   - Catégories : Opérations, Prévention, Formation, Technique
   - Statuts : À faire, En cours, Fait
   - Responsable et échéance optionnels
-- **Édition de REX** (auteur ou admin)
-- **Suppression de REX** avec confirmation
+- **Édition de REX** (auteur tant que le REX est en brouillon, admin du SDIS ensuite — sans le dépublier)
+- **Formulaire de saisie** : erreurs indiquées sous chaque champ et résumées, saisie conservée dans le navigateur au fil de la frappe et proposée au retour, alerte avant de quitter la page
+- **Fiche d'un REX** : toutes les rubriques saisies, la visibilité de partage, le lieu et l'heure
+- **Suppression de REX** avec confirmation (un REX validé ne peut l'être que par un admin de son SDIS)
 - **Export PDF** des REX
   - Export standard ou anonymisé (noms → grades, côté serveur)
   - Mise en page professionnelle DGSCGC
-  - Images/pièces jointes intégrées (max 10, grille 2 colonnes)
+  - Photos jointes intégrées (max 10, grille 2 colonnes), converties en JPEG à l'export — elles sont stockées en WebP, que le moteur PDF n'accepte pas
   - Chiffres clés en infographie
   - Timeline chronologique colorée
   - Prescriptions groupées par catégorie
@@ -62,47 +64,45 @@ RETEX360 est une application web moderne permettant aux pompiers de partager, co
   - Images (JPG, PNG, GIF, WebP) et PDF
   - **Optimisation automatique** : compression Sharp + conversion WebP + thumbnails
   - Prévisualisation avec thumbnails dans les grilles
-  - Max 10 Mo par fichier (compressé côté serveur), 10 fichiers max
+  - 5 Mo par fichier dans le formulaire (10 Mo acceptés par l'API, compression côté serveur), 10 fichiers max
 
 ### 📋 Liste & Recherche
 - **Liste paginée** des REX avec vue grille/liste
 - **Page de recherche avancée** `/search` avec :
-  - Recherche full-text (titre, description, contexte)
+  - Recherche plein texte **indexée** (migration 028) : titre, tags, lieu et toutes les rubriques de texte ; insensible aux accents, à partir du début des mots, tous les mots exigés
   - Filtres : type, SDIS, sévérité, statut, période, tags
   - Résultats paginés avec tri
   - Cache sur SDIS (1h) et tags (10min)
-- **Recherche rapide** dans le header
+- **Recherche rapide** dans le header, et dans la liste des REX (même moteur, saisie temporisée)
 - **Recherche par le sens** (case à cocher sur `/search`) — embeddings `mistral-embed`, classement par pertinence, **et tous les filtres restent appliqués** (type, SDIS, gravité, dates, tags). Repli automatique et signalé sur la recherche par mots-clés si aucun REX n'est encore indexé
 - **Statistiques** en haut de liste (total, validés, en attente, brouillons)
 
 ### ⭐ Favoris
 - **Ajouter/Retirer** des favoris
 - **Page dédiée** `/favorites` avec liste des REX favoris
-- **Compteur de favoris** sur chaque REX
+- **Compteurs de favoris et de vues** sur chaque REX, tenus en base pour tous les lecteurs (migration 027)
 
 ### 💬 Commentaires
-- **Système de threads** (commentaires + réponses)
-- **Mentions @utilisateur** avec autocomplétion
+- **Fils de discussion** : un commentaire et toutes ses réponses, quelle que soit leur profondeur
+- **Mentions @utilisateur** avec autocomplétion (noms accentués et composés compris)
 - **Mise en surbrillance** des mentions
-- **Édition/Suppression** de ses propres commentaires
+- **Édition/Suppression** de ses propres commentaires ; **modération** par l'admin du SDIS
+- Texte enregistré tel que saisi et échappé à l'affichage (pas de HTML)
 - **Badges de rôle** (Admin, Validateur)
 - **Temps relatif** en français
 
 ### ✅ Workflow de Validation
-- **Statuts** : Brouillon, En attente, Validé, Archivé
+- **Statuts** : Brouillon, En attente, Validé (« Archivé » existe dans le schéma, mais aucune action n'y mène)
 - **Types de production** : Signalement, PEX, RETEX
 - **Bouton de promotion** avec checklist des champs requis
-- **Interface admin** pour valider/rejeter
-- **Commentaires de rejet** pour l'auteur
+- **Validation et rejet** par les validateurs et les admins du SDIS, depuis la file d'attente ou la fiche ; la visibilité demandée leur est rappelée avant d'approuver
+- **Motif de rejet** montré à l'auteur sur sa fiche
 - **Historique de validation** avec nom du validateur
 
 ### 📊 Dashboard
-- **Cartes de statistiques** (REX total, SDIS, en attente, patterns IA)
-- **KPIs avancés** avec tendances
-  - Temps moyen de validation
-  - Taux de validation
-  - Contributeurs actifs
-  - Commentaires, Favoris
+- **Quatre chiffres clés** : REX, SDIS contributeurs, en attente de validation, validés sur 12 mois
+- **Agrégats calculés en base** (migration 028), sous l'identité de l'appelant : chacun ne compte que ce qu'il peut lire, et les chiffres restent exacts au-delà de 1 000 REX
+- Un chargement en échec s'affiche comme tel, jamais comme des zéros ni des valeurs d'exemple
 - **Graphiques interactifs** (Recharts, lazy-loaded)
   - Évolution des REX sur 12 mois (Area Chart)
   - Répartition par type (Pie Chart)
@@ -124,7 +124,7 @@ RETEX360 est une application web moderne permettant aux pompiers de partager, co
 
 ### 🔔 Notifications
 - **Notifications en temps réel** (Supabase Realtime WebSocket)
-- **Types** : Mention, Commentaire, Validation, Rejet, Nouveau REX
+- **Types** : Mention, Commentaire, Validation, Rejet, REX à valider (envoyée aux validateurs et aux admins du SDIS à chaque soumission)
 - **Centre de notifications** avec popover responsive dans le header
 - **Badge animé** pour les non-lues
 - **Actions** : marquer lu, tout marquer lu, supprimer
@@ -141,7 +141,7 @@ RETEX360 est une application web moderne permettant aux pompiers de partager, co
   - Grilles adaptatives (1 → 2 → 3 colonnes)
 - **Affichage/masquage mot de passe** sur login/register
 - **Page À propos** avec présentation du projet
-- **Page Accessibilité** (déclaration RGAA)
+- **Déclaration d'accessibilité** publique (`/accessibilite`, lisible sans compte) : état « non conforme » tant qu'aucun audit RGAA n'a été mené, défauts connus, contact
 - **Page Paramètres** `/settings`
   - Modification du profil (nom, grade, SDIS)
   - Upload d'avatar
@@ -164,7 +164,7 @@ RETEX360 est une application web moderne permettant aux pompiers de partager, co
 ## 🛠️ Stack Technique
 
 ### Frontend
-- **Next.js 16.3** (App Router, React 19, React Compiler)
+- **Next.js 16.4** (App Router, React 19, React Compiler)
 - **TypeScript** (mode strict)
 - **Tailwind CSS 4** + shadcn/ui
 - **Tiptap** (éditeur riche, lazy-loaded via next/dynamic)
@@ -180,29 +180,29 @@ RETEX360 est une application web moderne permettant aux pompiers de partager, co
 ### Backend
 - **Supabase** (PostgreSQL, Auth, Storage, Realtime)
 - **API Routes** Next.js
-- **API Mistral** (génération de texte, lazy init, timeout 25 s)
-- **OpenAI API** (embeddings)
+- **API Mistral** (génération de texte et embeddings `mistral-embed`, lazy init, timeout 25 s)
 - **Sentry** (monitoring erreurs + breadcrumbs)
 - **Upstash Redis** (rate limiting global + par route)
 - **@react-pdf/renderer** (génération PDF côté serveur)
 
 ### Qualité & CI/CD
-- **Jest** + 106 tests unitaires (validators, pagination, rate-limit, sanitize, sanitize-server, image-optimizer, filtres PostgREST, gardes d'autorisation)
-- **67 tests RLS sur Postgres réel** (`npm run test:rls`) : le harnais applique les **vraies migrations** du dépôt à une base neuve (PGlite, PostgreSQL en WASM — ni Docker ni service container) et vérifie les policies rôle par rôle et SDIS par SDIS. Voir [Tests RLS](#-tests-rls).
+- **Jest** : environ 510 tests unitaires au 29 novembre 2026 (validateurs, droits, limiteurs, assainissement, formulaire, commentaires, contrastes, feuille de styles compilée…). Ils portent sur `src/lib` et deux composants ; **aucun test de bout en bout** dans un navigateur à ce jour
+- **Environ 150 tests RLS sur Postgres réel** (`npm run test:rls`) : le harnais applique les **vraies migrations** du dépôt à une base neuve (PGlite, PostgreSQL en WASM — ni Docker ni service container) et vérifie les policies rôle par rôle et SDIS par SDIS. Voir [Tests RLS](#-tests-rls).
 - **Seuil de couverture en CI** sur `src/lib`, en cliquet (toute baisse échoue), avec 100 % exigé sur les modules gardant une autorisation ou un échappement
-- **GitHub Actions** (lint + typecheck + tests + couverture + RLS + build + audit) sur chaque push et chaque PR
+- **GitHub Actions** (lint + typecheck + tests + couverture + RLS + build + audit) sur chaque PR vers `main` et chaque push sur `main`
+- **Contrôle de la feuille de styles compilée** après chaque `next build` (`scripts/check-built-css.cjs`) : la compilation échoue si elle ne reflète pas `globals.css`
 - **Audit de sécurité hebdomadaire** (`audit.yml`, lundi 6 h UTC) — indépendant de l'activité du dépôt. Une vulnérabilité n'attend pas qu'on écrive du code : l'arbre de production est passé de 0 à 7 CVE en un mois sans le moindre commit, donc sans que la CI ne tourne une seule fois
 - **Dependabot** hebdomadaire, mises à jour **groupées** (une PR pour l'ensemble des mineures et correctifs, les majeures séparées) : plusieurs dizaines de PR par semaine ne se relisent pas, elles se ferment en masse
 - **Prettier** + eslint-config-prettier (formatage)
-- **Logging structuré** avec correlation IDs + intégration Sentry
+- **Logging structuré** avec correlation IDs + intégration Sentry ; en production, une ligne JSON par évènement, niveaux `info` et `warn` compris
 
 ### Base de données
 - **PostgreSQL** avec extensions :
-  - `pgvector` pour recherche sémantique
-  - `pg_trgm` pour recherche textuelle
+  - `pgvector` pour la recherche sémantique
+  - `unaccent` pour la recherche plein texte (index GIN, migration 028)
 - **Row Level Security (RLS)** cloisonnée par SDIS (validateurs/admins limités à leur SDIS, super_admin transverse)
 - **Triggers** automatiques (fonctions `SECURITY DEFINER` avec `search_path` fixé)
-- **21 migrations** ordonnées (idempotentes)
+- **28 migrations** ordonnées (idempotentes)
 - **Index composites** optimisés (status+validated_at, favorites, comments, attachments)
 - **Storage privé** : bucket `rex-attachments` non public + RLS storage (accès via URLs signées)
 
@@ -217,7 +217,7 @@ RETEX360 est une application web moderne permettant aux pompiers de partager, co
 - **Vérification anti-compromission** des mots de passe (HaveIBeenPwned en k-anonymity, côté serveur, fail-open) à la création/au changement/à la réinitialisation
 - **Inscription sur invitation uniquement** : pas d'auto-inscription. Token aléatoire (32 octets) dont seul le **hash SHA-256** est stocké, usage unique, expiration ; SDIS + rôle pré-assignés par l'invitation ; restriction secondaire par domaine email (`allowed_domains`). Tables gérées exclusivement via le rôle service (RLS verrouillée). **Email d'invitation** envoyé automatiquement si SMTP configuré (sinon le lien reste copiable côté admin)
 - **Notifications** : insertion restreinte par RLS à son propre `user_id` ; les notifications cross-user (commentaire, mention, validation, rejet) passent par le client admin après contrôle d'autorisation
-- **Sanitization XSS double couche** : DOMPurify côté serveur **au stockage** (`sanitize-server.ts` + jsdom) ET côté client au rendu, config partagée (sans `style`, `rel=noopener` forcé)
+- **Assainissement du HTML côté serveur, à l'écriture et à la lecture** : DOMPurify + jsdom (`sanitize-server.ts`), une seule configuration (sans `style`, `rel=noopener` forcé). Il n'y a plus d'assainissement dans le navigateur : la fiche reçoit du HTML déjà propre. Un test vérifie que toute rubrique injectée en HTML figure dans la liste assainie
 - **Filtres PostgREST échappés** (`lib/supabase/filters.ts`) : l'argument de `.or()` est une *expression* parsée (`,` sépare les conditions, `.` colonne/opérateur/valeur), pas une valeur — les termes de recherche y sont insérés entre guillemets et échappés, et les listes `.in()` sont filtrées sur la forme UUID
 - **Insights IA cloisonnés par SDIS** : le corpus analysé se limite aux REX validés visibles par le SDIS de l'appelant, et la clé de cache inclut le `sdis_id`
 - **Suppressions ordonnées base → storage** : la ligne est supprimée d'abord et le nombre de lignes affectées est vérifié (la RLS reste l'autorité) ; le purge des objets ne suit qu'en cas de confirmation — PostgREST ne signalant pas par une erreur un `DELETE` bloqué par la RLS
@@ -232,7 +232,7 @@ RETEX360 est une application web moderne permettant aux pompiers de partager, co
 - **Optimiseur d'images épinglé au projet Supabase courant** (hostname dérivé de `NEXT_PUBLIC_SUPABASE_URL`) : un motif `*.supabase.co` autoriserait *tous* les projets Supabase existants, transformant `/_next/image` en proxy d'images ouvert
 - **Uploads validés par leurs octets d'en-tête** (`file-signature.ts`) et non par le Content-Type déclaré, falsifiable : liste blanche de signatures, contrôlée avant toute mise en décodeur, puis c'est le type **vérifié** qui sert en aval
 - **Entrées des modèles bornées et délimitées** (`ai-context.ts`) : les champs REX n'ont pas de borne haute (`TEXT` en base, uniquement des `.min()` côté Zod), et le limiteur de débit plafonne la *fréquence* des appels, jamais leur *coût*. Chaque champ est donc tronqué avant envoi, le corpus d'embedding est borné à la fenêtre du modèle (au-delà, l'API refuse la requête), et le contenu utilisateur est encadré par `<donnees_rex>` **avec neutralisation des chevrons à l'intérieur** — sans quoi il suffirait d'écrire la balise fermante pour sortir du bloc et faire passer la suite pour une consigne. Tokens consommés journalisés à chaque appel
-- **Accessibilité (RGAA 4.1 / WCAG 2.1 AA)** : les 34 règles `jsx-a11y` du preset *recommended* sont en **`error`** — une régression échoue la CI. Obligation légale (décret n°2019-768) et critère d'attribution en marché public, donc traitée comme bloquante. Le linting ne couvre que le statique : contrastes, parcours clavier réels et lecteur d'écran restent à auditer manuellement (voir `/accessibilite`)
+- **Accessibilité (RGAA 4.1 / WCAG 2.1 AA)** : les 34 règles `jsx-a11y` du preset *recommended* sont en **`error`** — une régression échoue la CI — et un test calcule le contraste des badges, des liens et de l'indicateur de focus dans les deux thèmes. **Aucun audit de conformité n'a été mené : le service se déclare non conforme** (voir `/accessibilite`, qui liste les défauts connus). Parcours clavier complet et lecteur d'écran restent à vérifier par une personne
 - **Permissions** vérifiées côté serveur (helpers réutilisables `requireUser`/`requireRole`/`isSdisAdmin`)
 - **Admin cloisonné par SDIS** : `isSdisAdmin` impose qu'un admin n'agisse que sur les ressources de son SDIS (`super_admin` transverse), en miroir exact des policies RLS — sinon la couche applicative laisse passer une action que la base refusera ensuite en silence
 - **Pièces jointes privées** : bucket non public, servies par **URLs signées** courtes (accès lié à la visibilité du REX)
@@ -274,11 +274,11 @@ src/
 │   │   ├── favorites/
 │   │   ├── search/
 │   │   ├── about/
-│   │   ├── accessibilite/
 │   │   ├── settings/
 │   │   └── admin/
 │   │       ├── users/
 │   │       └── validation/
+│   ├── accessibilite/    # Déclaration d'accessibilité (publique)
 │   └── api/              # API Routes
 │       ├── rex/          # CRUD, PDF, attachments, promote
 │       ├── comments/
@@ -305,19 +305,26 @@ src/
 │   ├── hooks/            # Hooks React (useUser, useRexList, useDashboard...)
 │   ├── pdf/              # Template PDF @react-pdf/renderer
 │   ├── api-auth.ts       # Gardes d'autorisation réutilisables (requireUser/requireRole)
-│   ├── sanitize.ts       # Sanitization HTML côté client (rendu)
-│   ├── sanitize-server.ts # Sanitization HTML côté serveur (stockage, jsdom)
-│   ├── sanitize-config.ts # Allowlist DOMPurify partagée client/serveur
+│   ├── sanitize-server.ts # Assainissement HTML côté serveur (écriture et lecture, jsdom)
+│   ├── sanitize-config.ts # Liste d'autorisation DOMPurify
+│   ├── rex-detail-sections.ts # Rubriques affichées par la fiche, alignées sur le formulaire
+│   ├── rex-form-errors.ts # Erreurs du formulaire, champ par champ
+│   ├── rex-draft-storage.ts # Saisie conservée dans le navigateur
+│   ├── comments.ts       # Fils, mentions, modération
+│   ├── dashboard.ts      # Mise en forme des agrégats calculés en base
+│   ├── accessibility-statement.ts # Faits de la déclaration d'accessibilité
+│   ├── public-routes.ts  # Pages lisibles sans session
 │   ├── storage.ts        # URLs signées + suppression pièces jointes (bucket privé)
 │   ├── image-optimizer.ts # Sharp compression + thumbnails
 │   ├── logger.ts         # Logging structuré + correlation IDs
 │   ├── rate-limit.ts     # Rate limiters Upstash Redis (fail-closed auth/IA)
-│   ├── notifications.ts  # Service notifications
-│   ├── llm.ts            # Mistral (texte) + OpenAI (embeddings), lazy init
+│   ├── notifications.ts  # Notification des validateurs à la soumission
+│   ├── llm.ts            # Mistral (texte et embeddings), lazy init
 │   └── ai-context.ts     # Troncature + délimitation anti-injection
 ├── types/                # Types TypeScript
-└── supabase/
-    └── migrations/       # 21 scripts SQL (idempotents)
+scripts/                  # Contrôle de la feuille de styles compilée (postbuild)
+supabase/
+└── migrations/           # 28 scripts SQL (idempotents)
 ```
 
 ---
@@ -325,10 +332,9 @@ src/
 ## 🚀 Installation
 
 ### Prérequis
-- Node.js 18+
+- Node.js 20+
 - Compte Supabase
-- Clé API Mistral (optionnel — sans elle, les fonctions IA sont indisponibles)
-- Clé API OpenAI (optionnel, pour les embeddings de la recherche sémantique — voir la note sur les dimensions dans `.env.example`)
+- Clé API Mistral (optionnel — sans elle, l'analyse IA et la recherche par le sens sont indisponibles ; la recherche par mots-clés fonctionne)
 - Compte Upstash Redis (**obligatoire en production** pour le rate limiting ; optionnel en dev — fallback mémoire)
 
 ### 1. Cloner le projet
@@ -346,12 +352,9 @@ NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJxxx
 SUPABASE_SERVICE_ROLE_KEY=eyJxxx
 
-# Mistral AI (génération de texte : analyses de REX, tendances)
+# Mistral AI (analyses de REX, tendances, et embeddings de la recherche par le sens)
 MISTRAL_API_KEY=xxx
 # MISTRAL_MODEL=mistral-small-2603   # défaut ; mistral-medium-2604 si besoin
-
-# OpenAI (optionnel, uniquement pour les embeddings de la recherche sémantique)
-OPENAI_API_KEY=sk-xxx
 
 # Sentry (monitoring)
 NEXT_PUBLIC_SENTRY_DSN=https://xxx@xxx.ingest.sentry.io/xxx
@@ -365,6 +368,9 @@ UPSTASH_REDIS_REST_TOKEN=xxx
 
 # App
 NEXT_PUBLIC_APP_URL=http://localhost:3000
+
+# Adresse publiée dans la déclaration d'accessibilité (/accessibilite)
+ACCESSIBILITY_CONTACT_EMAIL=accessibilite@exemple.fr
 ```
 
 ### 3. Base de données
@@ -392,7 +398,22 @@ Exécuter les migrations dans Supabase SQL Editor :
 -- 19. supabase/migrations/019_tenant_isolation_hardening.sql    -- durcissement isolation multi-tenant
 -- 20. supabase/migrations/020_attachments_rls_fix.sql           -- policies UPDATE/DELETE manquantes sur rex_attachments
 -- 21. supabase/migrations/021_comments_admin_moderation.sql     -- modération admin des commentaires (DELETE cloisonné SDIS)
+-- 22. supabase/migrations/022_embeddings_mistral_1024.sql       -- embeddings mistral-embed (1024 dimensions)
+-- 23. supabase/migrations/023_plans_types_annexes_d_e.sql       -- rubriques des plans types PEX et RETEX
+-- 24. supabase/migrations/024_rex_write_guards.sql              -- garde-fous d'écriture (REX validé figé, email des profils masqué)
+-- 25. supabase/migrations/025_demo_write_access.sql             -- (OPTIONNEL) lève le verrou de lecture seule du compte démo
+-- 26. supabase/migrations/026_remise_en_etat.sql                -- rejet, numérotation, profils, pièces jointes, suppression
+-- 27. supabase/migrations/027_compteurs_notifications.sql       -- compteurs de vues et de favoris, suppression des notifications
+-- 28. supabase/migrations/028_agregats_recherche.sql            -- agrégats du tableau de bord, recherche plein texte indexée
 ```
+
+> ⚠️ **Migration 028 — ordre de déploiement** : appliquez-la **avant** de
+> déployer le code qui s'en sert. Sans elle, le tableau de bord et la recherche
+> par mots-clés répondent par une erreur (affichée comme telle). Elle installe
+> l'extension `unaccent`.
+
+> ⚠️ **Migration 025** : elle rend le compte démo capable d'écrire. Ne
+> l'appliquez qu'après avoir changé son mot de passe.
 
 > ⚠️ **Migration 020 — obligatoire** : `rex_attachments` n'avait aucune policy
 > permissive `UPDATE`/`DELETE`, et sa `WITH CHECK` d'INSERT rejetait les dépôts
@@ -423,12 +444,12 @@ Ouvrir [http://localhost:3000](http://localhost:3000)
 ### 5. Scripts disponibles
 ```bash
 npm run dev          # Serveur de développement
-npm run build        # Build production
+npm run build        # Build production, suivi du contrôle de la feuille de styles (postbuild)
 npm run lint         # ESLint
-npm test             # Jest — 106 tests unitaires
+npm test             # Jest — tests unitaires
 npm run test:watch   # Tests en mode watch
 npm run test:coverage # Tests + couverture (seuils appliqués)
-npm run test:rls     # 67 tests RLS sur Postgres réel (PGlite)
+npm run test:rls     # Tests RLS sur Postgres réel (PGlite)
 npm run format       # Prettier (formatage)
 npm run format:check # Vérification formatage
 npm run analyze      # Bundle analyzer
@@ -467,9 +488,9 @@ modération admin sans effet). Chaque suite rejoue ces scénarios.
 
 **Deux limites, assumées.** PGlite est en PostgreSQL 18 quand Supabase est en
 15/17 — les mécanismes utilisés (RLS, policies RESTRICTIVE, `security_invoker`,
-triggers, SECURITY DEFINER) sont stables entre ces versions. Et la migration 002
-n'est pas appliquée, pgvector n'étant pas disponible : elle ne contient aucune
-policy, et le harnais **échoue** si cela venait à changer.
+triggers, SECURITY DEFINER) sont stables entre ces versions. Et les migrations
+002 et 022 ne sont pas appliquées, pgvector n'étant pas disponible : elles ne
+contiennent aucune policy, et le harnais **échoue** si cela venait à changer.
 
 ---
 
@@ -558,7 +579,7 @@ Dans les settings du projet Vercel, ajouter :
 | `SUPABASE_SERVICE_ROLE_KEY` | Clé service role Supabase |
 | `MISTRAL_API_KEY` | Clé API Mistral — génération de texte (optionnel) |
 | `MISTRAL_MODEL` | Modèle de génération (défaut `mistral-small-2603`) |
-| `OPENAI_API_KEY` | Clé API OpenAI — embeddings de la recherche sémantique (optionnel) |
+| `ACCESSIBILITY_CONTACT_EMAIL` | Adresse publiée dans la déclaration d'accessibilité |
 | `NEXT_PUBLIC_SENTRY_DSN` | DSN Sentry pour le monitoring |
 | `SENTRY_ORG` | Organisation Sentry |
 | `SENTRY_PROJECT` | Projet Sentry |
@@ -570,7 +591,17 @@ Dans les settings du projet Vercel, ajouter :
 ### 3. Déployer
 Vercel déploiera automatiquement à chaque push sur `main`.
 
-**CI GitHub Actions** vérifie lint + typecheck + tests + build avant chaque déploiement.
+> ⚠️ Vercel **n'attend pas la CI** : un push sur `main` part en production même
+> si elle échoue. Passez par une pull request et ne fusionnez qu'une CI verte,
+> tant que le déploiement n'est pas conditionné aux contrôles.
+
+Le cache disque de Turbopack est désactivé pour les compilations
+(`next.config.ts`) : restauré d'un déploiement à l'autre, il a fait servir une
+feuille de styles compilée depuis une ancienne version de `globals.css`. Le
+contrôle `postbuild` fait échouer la compilation si cela se reproduisait.
+
+Après un déploiement, vérifiez la production dans un navigateur : la CI ne
+couvre aucun parcours de bout en bout.
 
 ### Configuration Supabase pour la production
 Dans Supabase Dashboard > Authentication > URL Configuration :
@@ -638,7 +669,7 @@ sous le compte démo :
 ### Mise en place
 1. **Authentication > Users > Add user** : `demo@retex360.fr`, avec un mot de passe fort propre à
    votre instance (Auto Confirm ✓). Ne le publiez nulle part : ce dépôt est public.
-2. Exécuter les migrations `001` → `013` (voir section Installation).
+2. Exécuter les migrations (voir section Installation).
 3. Exécuter [`supabase/seed_demo_complet.sql`](supabase/seed_demo_complet.sql).
 4. *(Recommandé si les identifiants sont publics)* Exécuter la migration
    [`014_demo_readonly.sql`](supabase/migrations/014_demo_readonly.sql) pour rendre
@@ -665,7 +696,7 @@ sous le compte démo :
 - [x] Rate limiting Redis Upstash (global + par route)
 - [x] Validation Zod + DOMPurify XSS
 - [x] Headers de sécurité (CSP, HSTS, X-Frame-Options...)
-- [x] Tests Jest (106 unitaires + 67 RLS sur Postgres réel) + seuil de couverture + CI GitHub Actions
+- [x] Tests Jest (unitaires + RLS sur Postgres réel) + seuil de couverture + CI GitHub Actions
 - [x] Workflow DGSCGC à 3 niveaux (Signalement, PEX, RETEX)
 - [x] Champs enrichis selon mémento DGSCGC
 - [x] Export PDF professionnel avec images, infographies, anonymisation serveur
@@ -687,10 +718,21 @@ sous le compte démo :
   - [x] Correction du changement de rôle admin (bypass RLS via service role)
   - [x] Helper d'autorisation `requireRole` + fin des fuites d'erreurs internes
 
+- [x] Inscription sur invitation et domaines email autorisés par SDIS
+- [x] Abonnements (plans, expiration, lecture seule) et panel super_admin
+- [x] **Remise en état et mise à niveau** (novembre 2026, après audit) :
+  - [x] Rejet, modification d'un REX, pages Paramètres et Utilisateurs réparés
+  - [x] Fiche complète, visibilité affichée, validateurs notifiés
+  - [x] Formulaire : erreurs par champ, saisie conservée, alerte de sortie
+  - [x] Compteurs, commentaires, pièces jointes multiples, photos dans le PDF
+  - [x] Agrégats du tableau de bord en SQL, recherche plein texte indexée
+  - [x] Déclaration d'accessibilité publique
+
 ### Prochaines étapes
-- [ ] Whitelist domaines email (inscription contrôlée par SDIS)
-- [ ] Gestion des abonnements (plans, expiration, limites)
-- [ ] Panel super_admin d'onboarding (provisioning SDIS)
+- [ ] Tests de bout en bout dans un navigateur (invitation, brouillon, soumission, validation et rejet, mot de passe oublié)
+- [ ] Déploiement conditionné à une CI verte, et sonde de disponibilité externe
+- [ ] Audit de conformité RGAA par un tiers
+- [ ] Retrait d'une pièce jointe sur un REX déjà enregistré
 - [ ] Guide d'onboarding interactif + documentation PDF
 - [ ] Sous-domaines par SDIS (sdis06.retex360.fr)
 - [ ] Application mobile (React Native)

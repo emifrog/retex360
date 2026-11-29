@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
-import { orIlike } from '@/lib/supabase/filters';
 import { semanticMatches } from '@/lib/semantic';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -26,6 +25,25 @@ interface SearchResultsProps {
 }
 
 const ITEMS_PER_PAGE = 10;
+
+type Related<T> = T | T[] | null;
+
+/** Un résultat, tel que le rendent `from('rex')` et `search_rex`. */
+interface SearchRow {
+  id: string;
+  title: string;
+  description: string | null;
+  intervention_date: string;
+  type: string;
+  severity: string;
+  status: string;
+  views_count: number | null;
+  tags: string[] | null;
+  key_figures: unknown;
+  created_at: string;
+  sdis: Related<{ id: string; code: string; name: string }>;
+  author: Related<{ id: string; full_name: string; grade: string | null }>;
+}
 // Aligné sur `searchSchema` (validators/api) pour l'API de recherche.
 const MAX_QUERY_LENGTH = 500;
 
@@ -53,9 +71,7 @@ export async function SearchResults({ searchParams }: SearchResultsProps) {
   const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
   const offset = (page - 1) * ITEMS_PER_PAGE;
 
-  // Build query
-  let query = supabase.from('rex').select(
-    `
+  const columns = `
       id,
       title,
       description,
@@ -69,18 +85,25 @@ export async function SearchResults({ searchParams }: SearchResultsProps) {
       created_at,
       sdis:sdis_id(id, code, name),
       author:author_id(id, full_name, grade)
-    `,
-    { count: 'exact' }
-  );
+    `;
+
+  // Plein texte : `search_rex` (migration 028) rend les REX lisibles par
+  // l'appelant qui contiennent tous les mots saisis, d'après un index — sans
+  // accents, à partir du début des mots, sur le titre, les tags, le lieu et
+  // toutes les rubriques. Elle rend des lignes de `rex` : les filtres, le tri
+  // et la pagination ci-dessous s'y appliquent comme sur la table.
+  //
+  // La recherche se faisait en `ilike '%…%'` sur quatre colonnes : aucun index
+  // ne peut servir cette forme, et « electrique » ne trouvait pas « électrique ».
+  // `term` est passé en PARAMÈTRE : la fonction n'y lit que des mots.
+  const fullText = !semanticIds && Boolean(term?.trim());
+  let query = fullText
+    ? supabase.rpc('search_rex', { q: term }, { count: 'exact' }).select(columns)
+    : supabase.from('rex').select(columns, { count: 'exact' });
 
   // Apply filters
   if (semanticIds) {
     query = query.in('id', semanticIds);
-  } else if (term) {
-    // Full-text search on title, description, context. `q` comes straight from
-    // the URL: cap it, and escape it (the `.or()` argument is a filter
-    // EXPRESSION, not a value — see lib/supabase/filters).
-    query = query.or(orIlike(['title', 'description', 'context', 'lessons_learned'], term));
   }
 
   if (searchParams.type) {
@@ -132,7 +155,10 @@ export async function SearchResults({ searchParams }: SearchResultsProps) {
       .range(offset, offset + ITEMS_PER_PAGE - 1);
   }
 
-  const { data: rows, count: rowCount, error } = await query;
+  const { data, count: rowCount, error } = await query;
+  // Les deux voies rendent la même forme, mais `rpc()` ne sait pas que
+  // `search_rex` rend plusieurs lignes : le type est posé ici.
+  const rows = data as SearchRow[] | null;
 
   let results = rows;
   let count = rowCount;

@@ -31,6 +31,29 @@ const RexByTypeChart = dynamic(() => import('./rex-by-type-chart').then((m) => m
   ssr: false,
 });
 
+/**
+ * Ce qui s'affiche à la place d'un graphique sans données.
+ *
+ * Les trois graphiques avaient des valeurs par défaut fictives (156 critiques,
+ * 423 majeurs, 1 247 REX…), montrées pendant le chargement et à chaque erreur :
+ * un tableau de bord en panne affichait des chiffres plausibles et faux.
+ */
+function ChartMessage({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <Card className="border-border/50 bg-card/80">
+      <CardContent className="flex h-[200px] flex-col items-center justify-center gap-1 text-center sm:h-[280px]">
+        <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+          {title}
+        </p>
+        <p className="text-sm text-foreground">{children}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+const UNAVAILABLE = 'Données indisponibles pour le moment.';
+const EMPTY = 'Aucun REX à représenter pour le moment.';
+
 export function ChartsContainer() {
   const { data, isLoading } = useDashboardCharts();
 
@@ -50,17 +73,36 @@ export function ChartsContainer() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div className="lg:col-span-2">
-        <RexTimelineChart data={data?.timeline} />
+        {data ? (
+          <RexTimelineChart data={data.timeline} />
+        ) : (
+          <div role="alert">
+            <ChartMessage title="Évolution des REX">{UNAVAILABLE}</ChartMessage>
+          </div>
+        )}
       </div>
       <div>
-        <SeverityChart data={data?.bySeverity} />
+        {!data ? (
+          <ChartMessage title="Répartition par gravité">{UNAVAILABLE}</ChartMessage>
+        ) : data.bySeverity.length === 0 ? (
+          <ChartMessage title="Répartition par gravité">{EMPTY}</ChartMessage>
+        ) : (
+          <SeverityChart data={data.bySeverity} />
+        )}
       </div>
     </div>
   );
 }
 
 export function RexByTypeChartContainer() {
-  const { data } = useDashboardCharts();
+  const { data, isLoading } = useDashboardCharts();
 
-  return <RexByTypeChart data={data?.byType} />;
+  if (isLoading) return <ChartSkeleton />;
+  if (!data) {
+    return <ChartMessage title="REX par type d'intervention">{UNAVAILABLE}</ChartMessage>;
+  }
+  if (data.byType.length === 0) {
+    return <ChartMessage title="REX par type d'intervention">{EMPTY}</ChartMessage>;
+  }
+  return <RexByTypeChart data={data.byType} />;
 }

@@ -13,19 +13,11 @@ interface RexByTypeData {
 }
 
 interface RexByTypeChartProps {
-  data?: RexByTypeData[];
+  /** Données réelles. Ce composant n'en invente pas : sans elles, il n'est pas monté. */
+  data: RexByTypeData[];
 }
 
-const DEFAULT_DATA: RexByTypeData[] = [
-  { name: 'Incendie', value: 342, color: '#3b82f6' },
-  { name: 'SAV', value: 256, color: '#06b6d4' },
-  { name: 'NRBC', value: 89, color: '#d946ef' },
-  { name: 'FDF', value: 178, color: '#a855f7' },
-  { name: 'Sauvetage', value: 145, color: '#14b8a6' },
-  { name: 'Autre', value: 237, color: '#6b7280' },
-];
-
-export function RexByTypeChart({ data = DEFAULT_DATA }: RexByTypeChartProps) {
+export function RexByTypeChart({ data }: RexByTypeChartProps) {
   const total = useMemo(() => data.reduce((sum, item) => sum + item.value, 0), [data]);
 
   return (

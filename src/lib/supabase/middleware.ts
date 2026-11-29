@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { RECOVERY_COOKIE } from '@/lib/auth/recovery';
+import { isAuthPage, isPublicPage } from '@/lib/public-routes';
 
 // Security headers applied to all responses
 const securityHeaders: Record<string, string> = {
@@ -116,12 +117,8 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Auth routes (pages de connexion/inscription)
-  const isAuthRoute =
-    request.nextUrl.pathname.startsWith('/login') ||
-    request.nextUrl.pathname.startsWith('/register') ||
-    request.nextUrl.pathname.startsWith('/forgot-password') ||
-    request.nextUrl.pathname.startsWith('/reset-password');
+  // Pages de connexion et pages publiques : listes tenues dans `public-routes.ts`.
+  const isAuthRoute = isAuthPage(request.nextUrl.pathname);
 
   // `/reset-password` est le seul parcours où être authentifié est NORMAL :
   // `/api/auth/callback` vient d'ouvrir une session à partir du lien reçu par
@@ -134,9 +131,11 @@ export async function updateSession(request: NextRequest) {
   const isRecoveryLanding =
     request.nextUrl.pathname.startsWith('/reset-password') && request.cookies.has(RECOVERY_COOKIE);
 
-  // Toutes les routes sauf auth, api et _next sont protégées
+  // Toutes les routes sauf auth, pages publiques, api et _next sont protégées.
+  // La déclaration d'accessibilité est publique : elle renvoyait à la connexion.
   const isProtectedRoute =
     !isAuthRoute &&
+    !isPublicPage(request.nextUrl.pathname) &&
     !request.nextUrl.pathname.startsWith('/api') &&
     !request.nextUrl.pathname.startsWith('/_next');
 
